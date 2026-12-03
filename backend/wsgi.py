@@ -1,4 +1,3 @@
-cat > backend/wsgi.py <<'EOF'
 import os
 from pathlib import Path
 
@@ -33,4 +32,3 @@ def serve_frontend(path=""):
         return send_from_directory(DIST_DIR, path)
 
     return send_from_directory(DIST_DIR, "index.html")
-EOF
