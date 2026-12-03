@@ -32,7 +32,7 @@ function Login() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:5000/api/auth/login",
+        `${import.meta.env.DEV ? "http://127.0.0.1:5000/api" : "/api"}/auth/login`,
         {
           method: "POST",
           credentials: "include",

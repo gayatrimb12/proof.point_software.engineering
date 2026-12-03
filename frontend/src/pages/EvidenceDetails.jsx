@@ -29,7 +29,7 @@ import {
 
 import "../Evidence.css";
 
-const API_BASE = "http://127.0.0.1:5000/api";
+const API_BASE = (import.meta.env.DEV ? "http://127.0.0.1:5000/api" : "/api");
 
 function EvidenceDetails() {
   const { id, evidenceId } = useParams();
