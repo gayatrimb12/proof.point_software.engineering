@@ -18,6 +18,8 @@ import {
   House,
   Package,
   BriefcaseBusiness,
+  ShieldCheck,
+  Scale,
 } from "lucide-react";
 
 const records = [
@@ -80,6 +82,7 @@ function Landing() {
         </Link>
 
         <nav className="landing-nav-links">
+          <a href="#about">About</a>
           <a href="#how-it-works">How it works</a>
           <a href="#use-cases">Use cases</a>
           <a href="#try-demo">Try it</a>
@@ -117,9 +120,16 @@ function Landing() {
           </h1>
 
           <p>
-            The messages you saved. The photos you took.
-            The receipts you almost lost. Bring it all
-            together into one clear, documented timeline.
+            <strong>
+              All your evidence. One place. A clearer case.
+            </strong>
+            <br />
+            <br />
+            Organize screenshots, emails, messages,
+            receipts, photos and documents into one
+            connected timeline, so you're prepared
+            when you need to file a dispute,
+            complaint or claim.
           </p>
 
           <div className="landing-hero-actions">
@@ -163,9 +173,11 @@ function Landing() {
             <MessageSquare size={25} />
             <small>AUGUST 3</small>
             <strong>Message screenshot</strong>
+
             <div className="message-bubble">
               Hi, I wanted to report an issue...
             </div>
+
             <div className="message-bubble reply">
               Thanks for letting us know.
             </div>
@@ -185,9 +197,11 @@ function Landing() {
             }}
           >
             <Camera size={25} />
+
             <div className="photo-placeholder">
               <Camera size={44} strokeWidth={1} />
             </div>
+
             <strong>Damage photo.jpg</strong>
             <small>AUGUST 6</small>
           </motion.div>
@@ -218,6 +232,7 @@ function Landing() {
                 key={record.event}
               >
                 <Check size={16} />
+
                 <div>
                   <small>{record.date}</small>
                   <strong>{record.event}</strong>
@@ -234,20 +249,22 @@ function Landing() {
 
         <div className="landing-scroll-note">
           <span>ORGANIZE. CONNECT. DOCUMENT.</span>
-          <a href="#how-it-works">
+
+          <a href="#about">
             Explore ProofPoint <ArrowDown size={14} />
           </a>
         </div>
       </section>
 
-      {/* PROBLEM SECTION */}
+      {/* PURPOSE AND PROBLEM SECTION */}
 
       <motion.section
         {...reveal}
+        id="about"
         className="landing-problem"
       >
         <div className="landing-kicker">
-          01 / THE PROBLEM
+          01 / WHY PROOFPOINT
         </div>
 
         <h2>
@@ -257,11 +274,38 @@ function Landing() {
         </h2>
 
         <p>
-          When something goes wrong, the information
-          you need is often scattered across your
-          camera roll, emails, messages and downloads.
-          ProofPoint gives those records a place,
-          a purpose and a timeline.
+          When a dispute arises, the last thing you
+          want to do is search through months of
+          screenshots, emails, messages and documents.
+          Important information can be scattered
+          across different devices, apps and folders,
+          making it difficult to explain what happened.
+        </p>
+
+        <p>
+          ProofPoint is designed for everyday people
+          who need to collect, organize and manage
+          supporting evidence in one place. Whether
+          you're dealing with a landlord dispute,
+          requesting a refund, filing an insurance
+          claim or documenting an ongoing issue,
+          ProofPoint helps you stay prepared.
+        </p>
+
+        <p>
+          Build a chronological record of what happened,
+          connect supporting evidence to important
+          events and identify missing information before
+          filing a formal complaint, submitting a claim
+          or speaking with a lawyer.
+        </p>
+
+        <p>
+          <strong>
+            Our goal is simple: to make preparing and
+            presenting your case easier, more organized
+            and less stressful.
+          </strong>
         </p>
       </motion.section>
 
@@ -281,8 +325,10 @@ function Landing() {
             <h2>Connect the dots.</h2>
 
             <p>
-              Select the evidence below and watch
-              your case come together.
+              Imagine you're preparing to file a
+              dispute with your landlord. Select
+              the evidence below and watch your
+              case come together.
             </p>
           </div>
 
@@ -328,6 +374,7 @@ function Landing() {
 
                   <div className="demo-evidence-copy">
                     <strong>{record.title}</strong>
+
                     <small>
                       {record.date} · {record.type}
                     </small>
@@ -379,6 +426,7 @@ function Landing() {
 
                     <div>
                       <small>{record.date}</small>
+
                       <strong>{record.event}</strong>
 
                       <span>
@@ -410,7 +458,9 @@ function Landing() {
                 </motion.strong>
               </div>
 
-              <span>{linked.length} / 3 events supported</span>
+              <span>
+                {linked.length} / 3 events supported
+              </span>
             </div>
 
             <div
@@ -431,9 +481,12 @@ function Landing() {
               />
             </div>
 
-            <p className="demo-feedback" aria-live="polite">
+            <p
+              className="demo-feedback"
+              aria-live="polite"
+            >
               {completeness === 100
-                ? "Every event now has supporting evidence!"
+                ? "Every event now has supporting evidence. Your records are organized and ready for review!"
                 : "Keep connecting evidence to complete your timeline."}
             </p>
           </div>
@@ -442,6 +495,8 @@ function Landing() {
         <div className="demo-disclaimer">
           This is a sample case. No information is
           uploaded or saved during this demonstration.
+          Case completeness measures evidence coverage,
+          not the legal strength of a claim.
         </div>
       </motion.section>
 
@@ -469,21 +524,21 @@ function Landing() {
               icon: FolderOpen,
               title: "Create a case.",
               description:
-                "Give your situation a name and a dedicated workspace.",
+                "Create a dedicated workspace for your dispute, complaint, claim or ongoing issue.",
             },
             {
               number: "02",
               icon: UploadCloud,
               title: "Bring your evidence.",
               description:
-                "Add screenshots, photos, documents and other important records.",
+                "Collect screenshots, messages, emails, receipts, photos and important documents in one place.",
             },
             {
               number: "03",
               icon: GitBranch,
-              title: "Connect the story.",
+              title: "Prepare your story.",
               description:
-                "Build your timeline, link evidence and identify what's missing.",
+                "Build a chronological timeline, connect supporting evidence and identify missing records before presenting your case.",
             },
           ].map((step) => {
             const Icon = step.icon;
@@ -519,25 +574,50 @@ function Landing() {
 
         <h2>Because life gets complicated.</h2>
 
+        <p>
+          You don't have to be a legal professional
+          to keep an organized record of what happened.
+          ProofPoint is built for everyday situations
+          where having the right evidence matters.
+        </p>
+
         <div className="landing-usecase-grid">
           {[
             {
               icon: House,
-              title: "Apartment disputes",
+              title: "Housing disputes",
               description:
-                "Keep maintenance requests, damage photos and landlord communications together.",
+                "Keep lease documents, maintenance requests, damage photos and landlord communications together before filing a complaint.",
             },
             {
               icon: Package,
-              title: "Damaged deliveries",
+              title: "Consumer disputes",
               description:
-                "Organize receipts, product photos and customer support conversations.",
+                "Organize receipts, refund requests, damaged product photos and customer support conversations when resolving a purchase dispute.",
             },
             {
               icon: BriefcaseBusiness,
-              title: "Workplace issues",
+              title: "Workplace disputes",
               description:
-                "Document important events, communications and supporting records.",
+                "Document workplace incidents, important communications and supporting records before reporting an issue.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Insurance claims",
+              description:
+                "Collect photographs, receipts, damage reports and supporting documents before submitting an insurance claim.",
+            },
+            {
+              icon: MessageSquare,
+              title: "Online harassment",
+              description:
+                "Preserve screenshots, messages and a chronological record of incidents before reporting harassment.",
+            },
+            {
+              icon: Scale,
+              title: "Legal preparation",
+              description:
+                "Prepare an organized record of events and supporting evidence before speaking with a lawyer or pursuing a formal dispute.",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -548,6 +628,7 @@ function Landing() {
                 className="landing-usecase"
               >
                 <Icon size={30} strokeWidth={1.5} />
+
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
               </article>
@@ -568,6 +649,11 @@ function Landing() {
           <br />
           that matter<span>.</span>
         </h2>
+
+        <p>
+          Organize your evidence today,
+          so you're prepared when it matters tomorrow.
+        </p>
 
         <Link
           to="/register"

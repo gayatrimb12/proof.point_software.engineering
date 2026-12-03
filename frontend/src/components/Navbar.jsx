@@ -25,7 +25,7 @@ function Navbar() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:5000/api/auth/logout",
+        `${import.meta.env.DEV ? "http://127.0.0.1:5000/api" : "/api"}/auth/logout`,
         {
           method: "POST",
           credentials: "include",
