@@ -1,0 +1,871 @@
+/* =========================================
+   PROOFPOINT — SHARED AUTH DESIGN
+========================================= */
+
+.pp-auth-page {
+  --auth-ink: #171b18;
+  --auth-paper: #f7f7f2;
+  --auth-accent: #d8f36a;
+
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  min-height: 100vh;
+  background: var(--auth-paper);
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* LEFT VISUAL PANEL */
+
+.pp-auth-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 40px 48px 28px;
+  overflow: hidden;
+  color: #ffffff;
+
+  background:
+    radial-gradient(
+      ellipse at 70% 80%,
+      #344636 0%,
+      transparent 55%
+    ),
+    #171e19;
+}
+
+/* BRANDING */
+
+.pp-auth-brand {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+
+.pp-auth-brand:hover {
+  color: #ffffff;
+}
+
+.pp-logo {
+  display: grid;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+
+  border-radius: 13px;
+  color: #171b18;
+  background: var(--auth-accent);
+}
+
+/* VISUAL TYPOGRAPHY */
+
+.pp-visual-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 65px;
+}
+
+.pp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #b9c5b7;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.pp-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+
+  background: var(--auth-accent);
+  box-shadow: 0 0 14px #d8f36780;
+}
+
+.pp-visual-copy h1 {
+  margin: 24px 0;
+
+  font-size: clamp(52px, 6vw, 100px);
+  font-weight: 750;
+  line-height: 0.96;
+  letter-spacing: -0.075em;
+
+  color: #f9faf3;
+}
+
+.pp-visual-copy h1 span {
+  color: var(--auth-accent);
+}
+
+.pp-visual-copy p {
+  max-width: 400px;
+
+  color: #b9c5b7;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* =========================================
+   LOGIN — ANIMATED VISUAL CARDS
+========================================= */
+
+.pp-visual-stage {
+  position: relative;
+  flex: 1;
+  min-height: 350px;
+  margin: 15px 0;
+  isolation: isolate;
+}
+
+.pp-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+
+  aspect-ratio: 1;
+  border: 1px solid #ffffff12;
+  border-radius: 50%;
+
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pp-orbit-one {
+  width: 280px;
+}
+
+.pp-orbit-two {
+  width: 380px;
+}
+
+.pp-orbit-three {
+  width: 480px;
+}
+
+.pp-floating-card {
+  position: absolute;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 22px;
+  border-radius: 17px;
+
+  box-shadow: 0 24px 50px #00000030;
+
+  transition:
+    box-shadow 0.3s,
+    rotate 0.3s;
+}
+
+.pp-floating-card:hover {
+  box-shadow: 0 30px 60px #00000050;
+  rotate: 0deg;
+}
+
+.pp-floating-card small {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+/* DOCUMENT CARD */
+
+.pp-document-card {
+  z-index: 2;
+
+  top: 40px;
+  left: 4%;
+  width: 230px;
+
+  color: #222a23;
+  background: #f4f5ec;
+
+  rotate: -8deg;
+}
+
+.pp-document-icon {
+  display: grid;
+  place-items: center;
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 11px;
+  background: #dfe6d8;
+}
+
+.pp-document-card strong {
+  font-size: 16px;
+}
+
+.pp-document-line {
+  height: 6px;
+  border-radius: 5px;
+  background: #d4dbd1;
+}
+
+.pp-document-line.short {
+  width: 65%;
+}
+
+.pp-document-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding-top: 10px;
+
+  color: #58734d;
+  font-size: 11px;
+}
+
+/* TIMELINE CARD */
+
+.pp-timeline-card {
+  z-index: 3;
+
+  top: 90px;
+  right: 4%;
+  width: 205px;
+
+  color: #f0f4ed;
+  background: #303d32;
+
+  border: 1px solid #ffffff1f;
+
+  rotate: 9deg;
+}
+
+.pp-timeline-card > svg {
+  color: var(--auth-accent);
+}
+
+.pp-mini-event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #d7dfd4;
+  font-size: 12px;
+}
+
+.pp-mini-event span {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+  background: var(--auth-accent);
+}
+
+/* COMPLETENESS CARD */
+
+.pp-completion-card {
+  z-index: 4;
+
+  bottom: 5px;
+  left: 35%;
+  width: 165px;
+
+  color: #171b18;
+  background: var(--auth-accent);
+
+  rotate: -3deg;
+}
+
+.pp-completion-card strong {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -3px;
+}
+
+.pp-mini-progress {
+  height: 5px;
+  border-radius: 10px;
+  background: #171b1820;
+}
+
+.pp-mini-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  border-radius: inherit;
+  background: #171b18;
+}
+
+/* LEFT PANEL FOOTER */
+
+.pp-visual-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  padding-top: 20px;
+
+  border-top: 1px solid #ffffff15;
+
+  color: #a6b2a5;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.pp-visual-footer span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* =========================================
+   RIGHT AUTHENTICATION PANEL
+========================================= */
+
+.pp-auth-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  min-width: 0;
+  padding: 40px 50px 28px;
+
+  background: var(--auth-paper);
+}
+
+.pp-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  font-size: 13px;
+  color: #70776e;
+}
+
+.pp-auth-top a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 9px 14px;
+
+  border: 1px solid #cdd2c9;
+  border-radius: 7px;
+
+  color: #20271f;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition: background 0.2s;
+}
+
+.pp-auth-top a:hover {
+  background: #e5eadf;
+}
+
+/* FORM LAYOUT */
+
+.pp-login-form {
+  width: 100%;
+  max-width: 390px;
+  margin: 65px auto;
+}
+
+.pp-form-number {
+  margin-bottom: 24px;
+
+  color: #747e71;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.pp-login-form h2 {
+  margin: 0 0 13px;
+
+  color: #171b18;
+  font-size: clamp(38px, 4vw, 60px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.065em;
+}
+
+.pp-login-form > p {
+  margin-bottom: 35px;
+
+  color: #6a7468;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* FORM FIELDS */
+
+.pp-field {
+  margin-bottom: 23px;
+}
+
+.pp-field label {
+  display: block;
+  margin-bottom: 9px;
+
+  color: #222a22;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pp-field input {
+  width: 100%;
+  min-height: 54px;
+
+  padding: 14px 16px;
+
+  border: 1px solid #d5dbd0;
+  border-radius: 9px;
+
+  background: #ffffff;
+  color: #171b18;
+
+  font-size: 14px;
+  outline: none;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.pp-field input:focus {
+  border-color: #708464;
+  box-shadow: 0 0 0 4px #8ca17c20;
+}
+
+.pp-field input::placeholder {
+  color: #8e958c;
+}
+
+/* PASSWORD VISIBILITY */
+
+.pp-password-field {
+  position: relative;
+}
+
+.pp-password-field input {
+  padding-right: 50px;
+}
+
+.pp-password-field button {
+  position: absolute;
+
+  top: 50%;
+  right: 14px;
+
+  transform: translateY(-50%);
+
+  display: grid;
+  place-items: center;
+
+  padding: 4px;
+
+  color: #677363;
+  background: transparent;
+  border: 0;
+
+  cursor: pointer;
+}
+
+/* SUBMIT BUTTON */
+
+.pp-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  min-height: 57px;
+
+  padding: 15px 20px;
+  margin-top: 10px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: #171e19;
+  color: #ffffff;
+
+  font-weight: 650;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.pp-signin-button:hover {
+  background: var(--auth-accent);
+  color: #171b18;
+}
+
+.pp-signin-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* FORM FOOTNOTE */
+
+.pp-login-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin-top: 25px;
+
+  color: #6c7769;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pp-login-note svg {
+  flex-shrink: 0;
+}
+
+.pp-auth-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+
+  color: #828b7e;
+  font-size: 11px;
+}
+
+/* =========================================
+   REGISTRATION PAGE
+========================================= */
+
+.pp-register-page .pp-visual-copy {
+  margin-top: 55px;
+}
+
+.pp-register-page .pp-visual-copy h1 {
+  font-size: clamp(50px, 5.8vw, 90px);
+}
+
+/* REGISTRATION JOURNEY */
+
+.pp-register-journey {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  max-width: 520px;
+  width: 100%;
+
+  margin: 35px 0 45px;
+}
+
+.pp-journey-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  padding: 18px;
+
+  border: 1px solid #ffffff15;
+  border-radius: 12px;
+
+  background: #ffffff07;
+
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+
+.pp-journey-step:hover {
+  background: #ffffff10;
+  border-color: #d8f36a65;
+}
+
+.pp-journey-icon {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 48px;
+  height: 48px;
+
+  background: #d8f36a15;
+  color: #d8f36a;
+
+  border-radius: 10px;
+
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.25s;
+}
+
+.pp-journey-step:hover .pp-journey-icon {
+  background: #d8f36a;
+  color: #171e19;
+  transform: rotate(-6deg);
+}
+
+.pp-journey-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.pp-journey-copy strong {
+  display: block;
+
+  color: #f3f5ef;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.pp-journey-copy small {
+  display: block;
+
+  margin-top: 5px;
+
+  color: #aebbad;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pp-journey-number {
+  color: #869780;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+
+.pp-register-page .pp-visual-footer {
+  margin-top: auto;
+}
+
+/* REGISTRATION FORM */
+
+.pp-register-form {
+  max-width: 420px;
+  margin: 35px auto;
+}
+
+.pp-register-form h2 {
+  font-size: clamp(36px, 4vw, 54px);
+}
+
+.pp-register-form > p {
+  margin-bottom: 25px;
+}
+
+.pp-register-form .pp-field {
+  margin-bottom: 17px;
+}
+
+.pp-register-form .pp-field input {
+  min-height: 49px;
+}
+
+.pp-register-form .pp-form-number {
+  margin-bottom: 18px;
+}
+
+.pp-back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 25px;
+
+  color: #687565;
+  font-size: 12px;
+  font-weight: 600;
+
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+
+.pp-back-home:hover {
+  color: #171e19;
+  transform: translateX(-3px);
+}
+
+/* LIVE PASSWORD VALIDATION */
+
+.pp-password-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  margin: 18px 0 22px;
+  padding: 15px;
+
+  background: #eef0e8;
+
+  border: 1px solid #dce1d7;
+  border-radius: 9px;
+}
+
+.pp-password-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #6c7769;
+  font-size: 12px;
+
+  transition: color 0.2s;
+}
+
+.pp-password-rule svg {
+  flex-shrink: 0;
+}
+
+.pp-password-rule.valid {
+  color: #36752e;
+  font-weight: 600;
+}
+
+/* BROWSER AUTOFILL */
+
+.pp-field input:-webkit-autofill {
+  -webkit-box-shadow:
+    0 0 0 1000px #ffffff inset;
+
+  -webkit-text-fill-color: #171e19;
+}
+
+/* KEYBOARD ACCESSIBILITY */
+
+.pp-auth-page button:focus-visible,
+.pp-auth-page a:focus-visible {
+  outline: 3px solid #91ac38;
+  outline-offset: 4px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+  .pp-auth-visual {
+    padding: 32px;
+  }
+
+  .pp-auth-content {
+    padding: 32px;
+  }
+
+  .pp-document-card {
+    width: 190px;
+  }
+
+  .pp-timeline-card {
+    width: 175px;
+  }
+}
+
+@media (max-width: 760px) {
+  .pp-auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-auth-visual {
+    min-height: auto;
+    padding: 26px;
+  }
+
+  .pp-visual-copy {
+    margin-top: 40px;
+  }
+
+  .pp-visual-copy h1 {
+    font-size: clamp(42px, 10vw, 58px);
+  }
+
+  .pp-visual-stage {
+    min-height: 320px;
+  }
+
+  .pp-auth-content {
+    min-height: 600px;
+    padding: 25px;
+  }
+
+  .pp-login-form {
+    margin: 50px auto;
+  }
+
+  .pp-visual-footer {
+    font-size: 9px;
+  }
+
+  .pp-register-page .pp-visual-copy {
+    margin-top: 35px;
+  }
+
+  .pp-register-page .pp-visual-copy h1 {
+    font-size: clamp(42px, 10vw, 58px);
+  }
+
+  .pp-register-journey {
+    margin: 20px 0 30px;
+  }
+
+  .pp-journey-step {
+    padding: 14px;
+  }
+
+  .pp-register-form {
+    margin: 40px auto;
+  }
+
+  .pp-journey-copy small {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 400px) {
+  .pp-document-card {
+    left: 0;
+    width: 165px;
+    padding: 16px;
+  }
+
+  .pp-timeline-card {
+    right: 0;
+    width: 150px;
+    padding: 16px;
+  }
+
+  .pp-completion-card {
+    left: 28%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-floating-card {
+    transform: none !important;
+  }
+
+  .pp-auth-page * {
+    transition: none !important;
+  }
+}

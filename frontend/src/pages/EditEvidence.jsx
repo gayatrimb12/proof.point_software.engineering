@@ -1,52 +1,82 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
 import {
-  Link,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  GitBranch,
+  Check,
+  Save,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 
 import Navbar from "../components/Navbar";
 
 import {
   getEvidenceById,
+  getCaseTimeline,
   updateEvidence,
 } from "../utils/api";
+
+import "../Evidence.css";
+
+const evidenceTypes = [
+  "Image",
+  "Document",
+  "Screenshot",
+  "Receipt",
+  "Video",
+  "Email",
+  "Other",
+];
 
 function EditEvidence() {
   const { id, evidenceId } = useParams();
   const navigate = useNavigate();
 
   const [evidence, setEvidence] = useState(null);
+  const [events, setEvents] = useState([]);
 
   const [title, setTitle] = useState("");
-  const [evidenceType, setEvidenceType] =
-    useState("Image");
-  const [dateAssigned, setDateAssigned] =
-    useState("");
-  const [linkedPerson, setLinkedPerson] =
-    useState("");
-  const [description, setDescription] =
-    useState("");
+  const [evidenceType, setEvidenceType] = useState("Image");
+  const [dateAssigned, setDateAssigned] = useState("");
+  const [linkedPerson, setLinkedPerson] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedEvents, setSelectedEvents] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const detailsPath =
+    `/case/${id}/evidence/${evidenceId}`;
+
   useEffect(() => {
+    let active = true;
+
     const loadEvidence = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const data =
-          await getEvidenceById(evidenceId);
+        const [data, timeline] = await Promise.all([
+          getEvidenceById(evidenceId),
+          getCaseTimeline(id),
+        ]);
+
+        if (!active) return;
+
+        if (String(data.case_id) !== String(id)) {
+          throw new Error(
+            "This evidence does not belong to this case."
+          );
+        }
 
         setEvidence(data);
-
         setTitle(data.title || "");
-        setEvidenceType(
-          data.evidence_type || "Image"
-        );
+        setEvidenceType(data.evidence_type || "Image");
 
         setDateAssigned(
           data.date_assigned
@@ -54,30 +84,61 @@ function EditEvidence() {
             : ""
         );
 
-        setLinkedPerson(
-          data.linked_person || ""
-        );
+        setLinkedPerson(data.linked_person || "");
+        setDescription(data.description || "");
+        setSelectedEvents(data.event_ids || []);
 
-        setDescription(
-          data.description || ""
+        setEvents(
+          timeline.events ||
+          timeline.timeline_events ||
+          []
         );
       } catch (err) {
-        setError(err.message);
+        if (active) {
+          setEvidence(null);
+          setError(err.message);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     loadEvidence();
-  }, [evidenceId]);
+
+    return () => {
+      active = false;
+    };
+  }, [id, evidenceId]);
+
+  const toggleEvent = (eventId) => {
+    setSelectedEvents((previous) =>
+      previous.some(
+        (item) => String(item) === String(eventId)
+      )
+        ? previous.filter(
+            (item) => String(item) !== String(eventId)
+          )
+        : [...previous, eventId]
+    );
+  };
+
+  const hasChanges = evidence && (
+    title !== (evidence.title || "") ||
+    evidenceType !== (evidence.evidence_type || "Image") ||
+    dateAssigned !== (evidence.date_assigned || "").split("T")[0] ||
+    linkedPerson !== (evidence.linked_person || "") ||
+    description !== (evidence.description || "") ||
+    JSON.stringify(selectedEvents.map(String).sort()) !==
+      JSON.stringify((evidence.event_ids || []).map(String).sort())
+  );
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (saving) return;
+
     if (!title.trim()) {
-      setError(
-        "Please enter an evidence title."
-      );
+      setError("Please enter an evidence title.");
       return;
     }
 
@@ -88,17 +149,13 @@ function EditEvidence() {
       await updateEvidence(evidenceId, {
         title: title.trim(),
         evidence_type: evidenceType,
-        date_assigned:
-          dateAssigned || null,
-        linked_person:
-          linkedPerson.trim(),
-        description:
-          description.trim(),
+        date_assigned: dateAssigned || null,
+        linked_person: linkedPerson.trim(),
+        description: description.trim(),
+        event_ids: selectedEvents.map(Number),
       });
 
-      navigate(
-        `/case/${id}/evidence/${evidenceId}`
-      );
+      navigate(detailsPath);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -106,221 +163,307 @@ function EditEvidence() {
     }
   };
 
-  if (loading) {
+  if (loading || !evidence) {
     return (
-      <>
+      <div className="ev-page">
         <Navbar />
 
-        <main className="page-shell text-center">
-          <div
-            className="spinner-border text-primary"
-            role="status"
-          />
+        <main className="ev-main">
+          <div className="ws-empty">
+            {loading ? (
+              <>
+                <RefreshCw
+                  size={30}
+                  className="ws-spinning"
+                />
+                <h3>Loading evidence...</h3>
+              </>
+            ) : (
+              <>
+                <AlertCircle size={32} />
+                <h3>Unable to edit evidence.</h3>
+                <p>{error}</p>
 
-          <p className="text-muted mt-3">
-            Loading evidence...
-          </p>
-        </main>
-      </>
-    );
-  }
-
-  if (!evidence) {
-    return (
-      <>
-        <Navbar />
-
-        <main className="page-shell">
-          <div className="case-card">
-            <div className="p-4 text-center">
-              <h2 className="fw-bold">
-                Evidence Not Found
-              </h2>
-
-              {error && (
-                <p className="text-danger">
-                  {error}
-                </p>
-              )}
-
-              <Link
-                to={`/case/${id}`}
-                className="btn btn-primary"
-              >
-                Back to Case
-              </Link>
-            </div>
+                <Link
+                  to={`/case/${id}`}
+                  className="ws-button ws-dark"
+                >
+                  Back to case
+                </Link>
+              </>
+            )}
           </div>
         </main>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="ev-page">
       <Navbar />
 
-      <main className="page-shell">
-        <div className="mb-4">
-          <div className="section-label mb-2">
-            Evidence Management
+      <main className="ev-main">
+        <Link to={detailsPath} className="ev-back">
+          <ArrowLeft size={17} />
+          Back to evidence
+        </Link>
+
+        <header className="ev-header">
+          <div>
+            <div className="ev-kicker">
+              EVIDENCE / UPDATE RECORD
+            </div>
+
+            <h1>Refine the details.</h1>
+
+            <p className="ev-muted">
+              Update your record and its timeline connections.
+            </p>
           </div>
-
-          <h1 className="page-title mb-2">
-            Edit Evidence
-          </h1>
-
-          <p className="page-subtitle mb-0">
-            Update the evidence information.
-          </p>
-        </div>
+        </header>
 
         {error && (
-          <div className="alert alert-danger">
+          <div className="alert alert-danger" role="alert">
             {error}
           </div>
         )}
 
-        <div className="case-card">
-          <div className="case-card-top" />
+        <div className="ev-layout">
+          <form onSubmit={handleSubmit}>
+            <fieldset disabled={saving}>
+              <section className="ev-panel">
+                <div className="ev-section-title">
+                  <span>01</span>
+                  <h2>Record information.</h2>
+                </div>
 
-          <form
-            className="p-4"
-            onSubmit={handleSubmit}
-          >
-            <div className="mb-3">
-              <label className="form-label fw-semibold">
-                Evidence Name
-              </label>
+                <div className="ev-field">
+                  <label htmlFor="edit-evidence-title">
+                    Evidence name
+                  </label>
 
-              <input
-                className="form-control"
-                value={title}
-                onChange={(event) =>
-                  setTitle(event.target.value)
-                }
-                required
-              />
-            </div>
+                  <input
+                    id="edit-evidence-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={150}
+                    required
+                  />
+                </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">
-                Evidence Type
-              </label>
+                <div className="ev-field-row">
+                  <div className="ev-field">
+                    <label htmlFor="edit-evidence-type">
+                      Evidence type
+                    </label>
 
-              <select
-                className="form-select"
-                value={evidenceType}
-                onChange={(event) =>
-                  setEvidenceType(
-                    event.target.value
-                  )
-                }
-              >
-                <option value="Image">
-                  Image
-                </option>
+                    <select
+                      id="edit-evidence-type"
+                      value={evidenceType}
+                      onChange={(e) =>
+                        setEvidenceType(e.target.value)
+                      }
+                    >
+                      {[...new Set([
+                        ...evidenceTypes,
+                        evidenceType,
+                      ])].map((type) => (
+                        <option key={type}>{type}</option>
+                      ))}
+                    </select>
+                  </div>
 
-                <option value="Document">
-                  Document
-                </option>
+                  <div className="ev-field">
+                    <label htmlFor="edit-evidence-date">
+                      Date of evidence
+                    </label>
 
-                <option value="Screenshot">
-                  Screenshot
-                </option>
+                    <input
+                      id="edit-evidence-date"
+                      type="date"
+                      value={dateAssigned}
+                      onChange={(e) =>
+                        setDateAssigned(e.target.value)
+                      }
+                    />
+                  </div>
+                </div>
 
-                <option value="Receipt">
-                  Receipt
-                </option>
+                <div className="ev-field">
+                  <label htmlFor="edit-evidence-person">
+                    Person involved
+                  </label>
 
-                <option value="Video">
-                  Video
-                </option>
+                  <input
+                    id="edit-evidence-person"
+                    value={linkedPerson}
+                    onChange={(e) =>
+                      setLinkedPerson(e.target.value)
+                    }
+                    maxLength={120}
+                  />
+                </div>
 
-                <option value="Email">
-                  Email
-                </option>
+                <div className="ev-field">
+                  <label htmlFor="edit-evidence-description">
+                    Description
+                  </label>
 
-                <option value="Other">
-                  Other
-                </option>
-              </select>
-            </div>
+                  <textarea
+                    id="edit-evidence-description"
+                    rows="5"
+                    value={description}
+                    onChange={(e) =>
+                      setDescription(e.target.value)
+                    }
+                  />
+                </div>
+              </section>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">
-                Date of Evidence
-              </label>
+              <section className="ev-panel">
+                <div className="ev-section-title">
+                  <span>02</span>
+                  <h2>Connect the timeline.</h2>
+                </div>
 
-              <input
-                type="date"
-                className="form-control"
-                value={dateAssigned}
-                onChange={(event) =>
-                  setDateAssigned(
-                    event.target.value
-                  )
-                }
-              />
-            </div>
+                <p className="ev-muted">
+                  Select the events supported by this record.
+                  You can select more than one.
+                </p>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">
-                Person Involved
-              </label>
+                {events.length === 0 ? (
+                  <p className="ev-empty-note">
+                    No timeline events are available yet.
+                  </p>
+                ) : (
+                  <div className="ev-event-options">
+                    {events.map((event) => {
+                      const selected =
+                        selectedEvents.some(
+                          (item) =>
+                            String(item) === String(event.id)
+                        );
 
-              <input
-                type="text"
-                className="form-control"
-                value={linkedPerson}
-                onChange={(event) =>
-                  setLinkedPerson(
-                    event.target.value
-                  )
-                }
-                placeholder="Example: Landlord"
-              />
-            </div>
+                      return (
+                        <button
+                          type="button"
+                          key={event.id}
+                          className={`ev-event-option ${
+                            selected ? "selected" : ""
+                          }`}
+                          aria-pressed={selected}
+                          onClick={() => toggleEvent(event.id)}
+                        >
+                          <GitBranch size={22} />
 
-            <div className="mb-4">
-              <label className="form-label fw-semibold">
-                Description
-              </label>
+                          <div>
+                            <strong>{event.title}</strong>
 
-              <textarea
-                className="form-control"
-                rows="4"
-                value={description}
-                onChange={(event) =>
-                  setDescription(
-                    event.target.value
-                  )
-                }
-              />
-            </div>
+                            <small>
+                              {(event.event_date || "").split("T")[0]}
+                            </small>
+                          </div>
 
-            <div className="d-flex gap-2">
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : "Save Changes"}
-              </button>
+                          <span className="ev-check">
+                            {selected && <Check size={15} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-              <Link
-                to={`/case/${id}/evidence/${evidenceId}`}
-                className="btn btn-outline-secondary"
-              >
-                Cancel
-              </Link>
-            </div>
+                <div className="ev-connection-count">
+                  <GitBranch size={17} />
+                  {selectedEvents.length} event(s) selected
+                </div>
+              </section>
+
+              <div className="ev-form-actions">
+                <Link
+                  to={detailsPath}
+                  className="ws-button ws-outline"
+                >
+                  Cancel
+                </Link>
+
+                <button
+                  type="submit"
+                  className="ws-button ws-dark"
+                  disabled={saving || !hasChanges}
+                >
+                  <Save size={17} />
+
+                  {saving
+                    ? "Saving..."
+                    : "Save changes"}
+
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            </fieldset>
           </form>
+
+          {/* LIVE PREVIEW */}
+
+          <aside className="ev-sidebar">
+            <div className="ev-kicker ev-preview-label">
+              LIVE RECORD PREVIEW
+            </div>
+
+            <section className="ev-panel ev-draft">
+              <div className="ev-draft-cover">
+                <FileText size={75} strokeWidth={1} />
+              </div>
+
+              <div className="ev-draft-content">
+                <span className="ev-type">
+                  {evidenceType}
+                </span>
+
+                <h2>{title || "Evidence name"}</h2>
+
+                <p className="ev-muted">
+                  {description || "No description"}
+                </p>
+
+                <div className="ev-draft-line">
+                  Date: {dateAssigned || "Not assigned"}
+                </div>
+
+                <div className="ev-draft-line">
+                  Person: {linkedPerson || "Not specified"}
+                </div>
+
+                <div className="ev-draft-line">
+                  {selectedEvents.length} timeline connection(s)
+                </div>
+              </div>
+            </section>
+
+            <section className="ev-panel">
+              <div className="ev-kicker">CHANGE STATUS</div>
+
+              <h2>
+                {hasChanges
+                  ? "Unsaved changes."
+                  : "You're up to date."}
+              </h2>
+
+              <p className="ev-muted">
+                {hasChanges
+                  ? "Save your changes to update the evidence record."
+                  : "Your record matches the saved information."}
+              </p>
+
+              <div className="ev-empty-note">
+                Your original uploaded file will remain unchanged.
+              </div>
+            </section>
+          </aside>
         </div>
       </main>
-    </>
+    </div>
   );
 }
 
