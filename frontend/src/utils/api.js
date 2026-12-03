@@ -102,3 +102,27 @@ export function updateEvidence(evidenceId, data) {
     body: JSON.stringify(data),
   });
 }
+
+export function getCaseMembers(caseId) {
+  return request(`/cases/${caseId}/members`);
+}
+
+export function addCaseMember(caseId, data) {
+  return request(`/cases/${caseId}/members`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateCaseMember(caseId, memberId, role) {
+  return request(`/cases/${caseId}/members/${memberId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function removeCaseMember(caseId, memberId) {
+  return request(`/cases/${caseId}/members/${memberId}`, {
+    method: "DELETE",
+  });
+}

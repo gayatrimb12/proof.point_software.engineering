@@ -1,64 +1,117 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import {
+  Link,
+  NavLink,
+  useNavigate,
+} from "react-router-dom";
+
+import {
+  Fingerprint,
+  LayoutGrid,
+  Plus,
+  LogOut,
+  ArrowUpRight,
+} from "lucide-react";
 
 function Navbar() {
   const navigate = useNavigate();
 
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState("");
+
   const handleLogout = async () => {
     try {
-      await fetch(
+      setLoggingOut(true);
+      setError("");
+
+      const response = await fetch(
         "http://127.0.0.1:5000/api/auth/logout",
         {
           method: "POST",
           credentials: "include",
         }
       );
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
 
-    navigate("/");
+      if (!response.ok) {
+        throw new Error("Unable to sign out.");
+      }
+
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
-    <nav className="proof-navbar">
-      <div className="navbar-inner">
+    <header className="workspace-nav">
+      <div className="workspace-nav-inner">
         <Link
           to="/dashboard"
-          className="proof-brand"
+          className="workspace-brand"
         >
-          <div className="brand-mark">
-            P
-          </div>
+          <span className="workspace-logo">
+            <Fingerprint size={25} />
+          </span>
 
-          <div className="brand-copy">
-            <div className="brand-name">
-              ProofPoint
-            </div>
-
-            <div className="brand-tagline">
-              Evidence. Timeline. Clarity.
-            </div>
-          </div>
+          <span>ProofPoint.</span>
         </Link>
 
-        <div className="navbar-actions">
-          <Link
+        <nav className="workspace-nav-center">
+          <NavLink
             to="/dashboard"
-            className="navbar-link"
+            className={({ isActive }) =>
+              `workspace-nav-link ${
+                isActive ? "selected" : ""
+              }`
+            }
           >
-            Dashboard
+            <LayoutGrid size={17} />
+            Workspace
+          </NavLink>
+
+          <Link
+            to="/"
+            className="workspace-nav-link"
+          >
+            About ProofPoint
+            <ArrowUpRight size={14} />
+          </Link>
+        </nav>
+
+        <div className="workspace-nav-actions">
+          <Link
+            to="/create-case"
+            className="ws-button ws-lime"
+          >
+            <Plus size={18} />
+            New case
           </Link>
 
           <button
             type="button"
-            className="navbar-logout"
+            className="workspace-logout"
             onClick={handleLogout}
+            disabled={loggingOut}
           >
-            Logout
+            <LogOut size={18} />
+
+            <span>
+              {loggingOut
+                ? "Signing out..."
+                : "Sign out"}
+            </span>
           </button>
         </div>
       </div>
-    </nav>
+
+      {error && (
+        <div className="workspace-nav-error" role="alert">
+          {error}
+        </div>
+      )}
+    </header>
   );
 }
 

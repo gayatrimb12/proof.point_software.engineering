@@ -1,5 +1,14 @@
-import { Routes, Route } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
 
+import { useEffect } from "react";
+import { motion, useReducedMotion } from "motion/react";
+
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -12,19 +21,72 @@ import EvidenceDetails from "./pages/EvidenceDetails";
 import EditEvidence from "./pages/EditEvidence";
 
 function App() {
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   return (
-    <Routes>
-      <Route path="/" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/create-case" element={<CreateCase />} />
-      <Route path="/case/:id" element={<CaseDetails />} />
-      <Route path="/case/:id/upload" element={<UploadEvidence />} />
-      <Route path="/case/:id/timeline" element={<Timeline />} />
-      <Route path="/case/:id/share" element={<ShareCase />} />
-      <Route path="/case/:id/evidence/:evidenceId" element={<EvidenceDetails />} />
-      <Route path="/case/:id/evidence/:evidenceId/edit" element={<EditEvidence />} />
-    </Routes>
+    <motion.div
+      key={location.pathname}
+      className="app-wrapper"
+      initial={
+        reduceMotion
+          ? false
+          : { opacity: 0, y: 10 }
+      }
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.28,
+        ease: "easeOut",
+      }}
+    >
+      <Routes location={location}>
+        <Route path="/" element={<Landing />} />
+
+        <Route path="/login" element={<Login />} />
+
+        <Route path="/register" element={<Register />} />
+
+        <Route path="/dashboard" element={<Dashboard />} />
+
+        <Route path="/create-case" element={<CreateCase />} />
+
+        <Route path="/case/:id" element={<CaseDetails />} />
+
+        <Route
+          path="/case/:id/upload"
+          element={<UploadEvidence />}
+        />
+
+        <Route
+          path="/case/:id/timeline"
+          element={<Timeline />}
+        />
+
+        <Route
+          path="/case/:id/share"
+          element={<ShareCase />}
+        />
+
+        <Route
+          path="/case/:id/evidence/:evidenceId"
+          element={<EvidenceDetails />}
+        />
+
+        <Route
+          path="/case/:id/evidence/:evidenceId/edit"
+          element={<EditEvidence />}
+        />
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+      </Routes>
+    </motion.div>
   );
 }
 
