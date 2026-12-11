@@ -11,6 +11,7 @@ import {
   Plus,
   LogOut,
   ArrowUpRight,
+  Wallet,
 } from "lucide-react";
 
 function Navbar() {
@@ -81,6 +82,16 @@ function Navbar() {
         </nav>
 
         <div className="workspace-nav-actions">
+          <NavLink
+            to="/wallet"
+            className={({ isActive }) =>
+              `workspace-nav-link ${isActive ? "selected" : ""}`
+            }
+          >
+            <Wallet size={17} />
+            Wallet
+          </NavLink>
+
           <Link
             to="/create-case"
             className="ws-button ws-lime"
