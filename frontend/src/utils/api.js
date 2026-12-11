@@ -1,4 +1,8 @@
-const API_BASE = "http://127.0.0.1:5000/api";
+// In development the Vite dev server and the Flask API run on different
+// ports; in production both are served from the same origin.
+export const API_BASE = import.meta.env.DEV
+  ? "http://127.0.0.1:5000/api"
+  : "/api";
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -124,5 +128,25 @@ export function updateCaseMember(caseId, memberId, role) {
 export function removeCaseMember(caseId, memberId) {
   return request(`/cases/${caseId}/members/${memberId}`, {
     method: "DELETE",
+  });
+}
+
+export function getNotifications() {
+  return request("/notifications");
+}
+
+export function getUnreadNotificationCount() {
+  return request("/notifications/unread-count");
+}
+
+export function markNotificationRead(notificationId) {
+  return request(`/notifications/${notificationId}/read`, {
+    method: "PATCH",
+  });
+}
+
+export function markAllNotificationsRead() {
+  return request("/notifications/read-all", {
+    method: "POST",
   });
 }
