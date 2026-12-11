@@ -18,6 +18,7 @@ The goal of ProofPoint is to help users keep screenshots, documents, photos, rec
 - Edit and delete evidence
 - Edit and delete timeline events
 - Share cases with collaborators
+- In-app notifications when a case is shared with you, your role changes, or collaborators add evidence and timeline events
 - User authentication and role-based case permissions
 
 ## Tech Stack
@@ -55,6 +56,7 @@ proof.point_software.engineering/
 │   │   ├── auth.py
 │   │   ├── cases.py
 │   │   ├── evidence.py
+│   │   ├── notifications.py
 │   │   └── timeline.py
 │   │
 │   ├── tests/
@@ -241,7 +243,6 @@ Possible future improvements include:
 - More detailed audit history
 - File previews
 - More advanced search and filtering
-- Notifications
 - Additional case analytics
 - Cloud file storage
 - Exportable case reports
