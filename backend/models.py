@@ -35,6 +35,13 @@ class User(db.Model):
     memberships = db.relationship(
         "CaseMember", back_populates="user", cascade="all, delete-orphan"
     )
+    notifications = db.relationship(
+        "Notification",
+        back_populates="user",
+        foreign_keys="Notification.user_id",
+        cascade="all, delete-orphan",
+        order_by="Notification.created_at.desc()",
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -238,3 +245,75 @@ class TimelineEvent(db.Model):
 
     def __repr__(self):
         return f"<TimelineEvent {self.title}>"
+
+
+NOTIFICATION_TYPES = (
+    "case_shared",
+    "role_changed",
+    "member_removed",
+    "case_updated",
+    "case_deleted",
+    "evidence_added",
+    "evidence_updated",
+    "evidence_deleted",
+    "timeline_event_added",
+    "timeline_event_updated",
+    "timeline_event_deleted",
+)
+
+
+class Notification(db.Model):
+    """An in-app notification for one user about activity in a case.
+
+    ``case_id`` is nullable so notifications about a deleted case (or about
+    being removed from one) can outlive the membership/case they refer to.
+    """
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        db.CheckConstraint(
+            "type IN (" + ", ".join(f"'{t}'" for t in NOTIFICATION_TYPES) + ")",
+            name="ck_notifications_type",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    actor_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    # SET NULL, not CASCADE: notification history should survive the case.
+    case_id = db.Column(
+        db.Integer, db.ForeignKey("cases.id", ondelete="SET NULL"), index=True
+    )
+    type = db.Column(db.String(50), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    is_read = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    user = db.relationship(
+        "User", back_populates="notifications", foreign_keys=[user_id]
+    )
+    actor = db.relationship("User", foreign_keys=[actor_id])
+    case = db.relationship("Case")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "type": self.type,
+            "message": self.message,
+            "is_read": self.is_read,
+            "case_id": self.case_id,
+            "case_title": self.case.title if self.case else None,
+            "actor_id": self.actor_id,
+            "actor_username": self.actor.username if self.actor else None,
+            "created_at": _iso(self.created_at),
+        }
+
+    def __repr__(self):
+        return f"<Notification {self.type} for user {self.user_id}>"
