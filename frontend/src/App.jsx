@@ -19,6 +19,7 @@ import Timeline from "./pages/Timeline";
 import ShareCase from "./pages/ShareCase";
 import EvidenceDetails from "./pages/EvidenceDetails";
 import EditEvidence from "./pages/EditEvidence";
+import Wallet from "./pages/Wallet";
 
 function App() {
   const location = useLocation();
@@ -80,6 +81,8 @@ function App() {
           path="/case/:id/evidence/:evidenceId/edit"
           element={<EditEvidence />}
         />
+
+        <Route path="/wallet" element={<Wallet />} />
 
         <Route
           path="*"
