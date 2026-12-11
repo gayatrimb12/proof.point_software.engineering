@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 
-import { formatCents, parseDollarsToCents } from "../utils/wallet";
+import {
+  buildTransactionFilterParams,
+  formatCents,
+  hasActiveTransactionFilters,
+  parseDollarsToCents,
+} from "../utils/wallet";
 
 test("formats cents as dollars", () => {
   expect(formatCents(0)).toBe("$0.00");
@@ -28,4 +33,37 @@ test("rejects invalid dollar amounts", () => {
   expect(parseDollarsToCents("12.")).toBeNull();
   expect(parseDollarsToCents(12.34)).toBeNull();
   expect(parseDollarsToCents(null)).toBeNull();
+});
+
+
+test("builds transaction filter params, dropping empty values", () => {
+  expect(buildTransactionFilterParams()).toEqual({});
+  expect(
+    buildTransactionFilterParams({
+      type: "",
+      search: "  ",
+      dateFrom: "",
+      dateTo: "",
+    })
+  ).toEqual({});
+  expect(
+    buildTransactionFilterParams({
+      type: "debit",
+      search: " case export ",
+      dateFrom: "2026-12-01",
+      dateTo: "2026-12-31",
+    })
+  ).toEqual({
+    type: "debit",
+    search: "case export",
+    date_from: "2026-12-01",
+    date_to: "2026-12-31",
+  });
+});
+
+test("detects active transaction filters", () => {
+  expect(hasActiveTransactionFilters({})).toBe(false);
+  expect(hasActiveTransactionFilters({ search: " " })).toBe(false);
+  expect(hasActiveTransactionFilters({ type: "credit" })).toBe(true);
+  expect(hasActiveTransactionFilters({ dateTo: "2026-12-31" })).toBe(true);
 });
