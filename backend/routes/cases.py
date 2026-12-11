@@ -3,6 +3,7 @@ from sqlalchemy import func, or_
 
 from backend.extensions import db
 from backend.models import CASE_STATUSES, Case, CaseMember, User
+from backend.notifications import notify_case_members, notify_users
 from backend.permissions import (
     error, get_case_for_user, login_required, role_in_case, touch,
 )
@@ -111,9 +112,18 @@ def update_case(case_id):
     fields, problem = _clean_case_fields(data, partial=True)
     if problem:
         return error(problem, 400)
+    previous_status = case.status
     for key, value in fields.items():
         setattr(case, key, value)
     touch(case)
+    if case.status != previous_status:
+        notify_case_members(
+            case,
+            g.user,
+            "case_updated",
+            f"{g.user.username} changed the status of '{case.title}' "
+            f"from {previous_status} to {case.status}.",
+        )
     db.session.commit()
     return jsonify(_case_payload(case, include_members=True)), 200
 
@@ -127,7 +137,16 @@ def delete_case(case_id):
     from backend.routes.evidence import delete_stored_file
     for item in list(case.evidence_items):
         delete_stored_file(item)
+    member_ids = [member.user_id for member in case.members]
+    title = case.title
     db.session.delete(case)
+    db.session.flush()
+    notify_users(
+        member_ids,
+        g.user,
+        "case_deleted",
+        f"{g.user.username} deleted the case '{title}'.",
+    )
     db.session.commit()
     return jsonify({"message": "Case deleted"}), 200
 
@@ -167,6 +186,13 @@ def add_member(case_id):
     member = CaseMember(case_id=case.id, user_id=user.id, role=role)
     db.session.add(member)
     touch(case)
+    notify_users(
+        [user.id],
+        g.user,
+        "case_shared",
+        f"{g.user.username} added you to the case '{case.title}' as {role}.",
+        case=case,
+    )
     db.session.commit()
     return jsonify(member.to_dict()), 201
 
@@ -194,8 +220,18 @@ def update_member(case_id, member_id):
     if role not in SHARE_ROLES:
         return error(f"Role must be one of: {', '.join(SHARE_ROLES)}", 400)
 
+    previous_role = member.role
     member.role = role
     touch(case)
+    if role != previous_role:
+        notify_users(
+            [member.user_id],
+            g.user,
+            "role_changed",
+            f"{g.user.username} changed your role in '{case.title}' "
+            f"from {previous_role} to {role}.",
+            case=case,
+        )
     db.session.commit()
     return jsonify(member.to_dict()), 200
 
@@ -212,7 +248,14 @@ def remove_member(case_id, member_id):
     if member.role == "owner":
         return error("The owner cannot be removed", 400)
 
+    removed_user_id = member.user_id
     db.session.delete(member)
     touch(case)
+    notify_users(
+        [removed_user_id],
+        g.user,
+        "member_removed",
+        f"{g.user.username} removed you from the case '{case.title}'.",
+    )
     db.session.commit()
     return jsonify({"message": "Member removed"}), 200
