@@ -18,6 +18,7 @@ The goal of ProofPoint is to help users keep screenshots, documents, photos, rec
 - Edit and delete evidence
 - Edit and delete timeline events
 - Share cases with collaborators
+- In-app wallet with a transaction ledger (top-ups are test-mode until a payment provider is connected)
 - User authentication and role-based case permissions
 
 ## Tech Stack
@@ -55,13 +56,15 @@ proof.point_software.engineering/
 │   │   ├── auth.py
 │   │   ├── cases.py
 │   │   ├── evidence.py
-│   │   └── timeline.py
+│   │   ├── timeline.py
+│   │   └── wallet.py
 │   │
 │   ├── tests/
 │   ├── app.py
 │   ├── config.py
 │   ├── models.py
 │   ├── permissions.py
+│   ├── wallet.py
 │   ├── requirements.txt
 │   └── seed.py
 │
