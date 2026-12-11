@@ -131,8 +131,35 @@ export function getWallet() {
   return request("/wallet");
 }
 
-export function getWalletTransactions(limit = 50) {
-  return request(`/wallet/transactions?limit=${limit}`);
+function walletQueryString(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      query.set(key, String(value));
+    }
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+export function getWalletTransactions(params = {}) {
+  const normalized =
+    typeof params === "number" ? { limit: params } : params;
+  return request(`/wallet/transactions${walletQueryString(normalized)}`);
+}
+
+export async function exportWalletTransactionsCsv(params = {}) {
+  const response = await fetch(
+    `${API_BASE}/wallet/transactions/export.csv${walletQueryString(params)}`,
+    { credentials: "include" }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Unable to export transactions.");
+  }
+
+  return response.blob();
 }
 
 export function topUpWallet(data) {
