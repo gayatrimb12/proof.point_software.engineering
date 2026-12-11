@@ -1,4 +1,8 @@
-from flask import Blueprint, g, jsonify, request
+import csv
+import io
+from datetime import date, datetime, time, timedelta
+
+from flask import Blueprint, Response, g, jsonify, request
 
 from backend.extensions import db
 from backend.models import WalletTransaction
@@ -20,6 +24,7 @@ MAX_TOP_UP_CENTS = 100_000
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
+MAX_EXPORT_ROWS = 10_000
 
 
 def _recent_transactions(wallet, limit):
@@ -30,6 +35,88 @@ def _recent_transactions(wallet, limit):
             WalletTransaction.created_at.desc(), WalletTransaction.id.desc()
         )
         .limit(limit)
+    ).all()
+
+
+def _parse_date(value, name):
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None, f"{name} must be a date in YYYY-MM-DD format"
+    if parsed.isoformat() != value:
+        return None, f"{name} must be a date in YYYY-MM-DD format"
+    return parsed, None
+
+
+def _parse_filters(args):
+    """Return (filters, problem) for transaction-history query params."""
+    filters = {}
+
+    tx_type = (args.get("type") or "").strip()
+    if tx_type:
+        if tx_type not in ("credit", "debit"):
+            return None, "type must be 'credit' or 'debit'"
+        filters["type"] = tx_type
+
+    search = (args.get("search") or "").strip()
+    if search:
+        filters["search"] = search
+
+    for name in ("date_from", "date_to"):
+        value = (args.get(name) or "").strip()
+        if value:
+            parsed, problem = _parse_date(value, name)
+            if problem:
+                return None, problem
+            filters[name] = parsed
+
+    if (
+        "date_from" in filters
+        and "date_to" in filters
+        and filters["date_from"] > filters["date_to"]
+    ):
+        return None, "date_from must be on or before date_to"
+
+    return filters, None
+
+
+def _filter_conditions(wallet, filters):
+    conditions = [WalletTransaction.wallet_id == wallet.id]
+    if "type" in filters:
+        conditions.append(WalletTransaction.type == filters["type"])
+    if "search" in filters:
+        escaped = (
+            filters["search"]
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        conditions.append(
+            WalletTransaction.description.ilike(f"%{escaped}%", escape="\\")
+        )
+    if "date_from" in filters:
+        conditions.append(
+            WalletTransaction.created_at
+            >= datetime.combine(filters["date_from"], time.min)
+        )
+    if "date_to" in filters:
+        # Inclusive of the whole end date.
+        conditions.append(
+            WalletTransaction.created_at
+            < datetime.combine(filters["date_to"] + timedelta(days=1), time.min)
+        )
+    return conditions
+
+
+def _filtered_transactions(wallet, filters, limit, offset=0):
+    return db.session.scalars(
+        db.select(WalletTransaction)
+        .where(*_filter_conditions(wallet, filters))
+        .order_by(
+            WalletTransaction.created_at.desc(), WalletTransaction.id.desc()
+        )
+        .limit(limit)
+        .offset(offset)
     ).all()
 
 
@@ -84,14 +171,79 @@ def list_transactions():
         return error("limit must be an integer", 400)
     limit = max(1, min(limit, MAX_LIMIT))
 
+    try:
+        offset = int(request.args.get("offset", 0))
+    except ValueError:
+        return error("offset must be an integer", 400)
+    if offset < 0:
+        return error("offset must be 0 or greater", 400)
+
+    filters, problem = _parse_filters(request.args)
+    if problem:
+        return error(problem, 400)
+
     wallet = get_or_create_wallet(g.user)
     db.session.commit()
-    transactions = _recent_transactions(wallet, limit)
+    total = db.session.scalar(
+        db.select(db.func.count(WalletTransaction.id)).where(
+            *_filter_conditions(wallet, filters)
+        )
+    )
+    transactions = _filtered_transactions(wallet, filters, limit, offset)
     return jsonify({
         "transactions": [t.to_dict() for t in transactions],
         "count": len(transactions),
+        "total": total,
         "balance_cents": wallet_balance_cents(wallet),
     }), 200
+
+
+@wallet_bp.route("/transactions/export.csv", methods=["GET"])
+@login_required
+def export_transactions_csv():
+    filters, problem = _parse_filters(request.args)
+    if problem:
+        return error(problem, 400)
+
+    wallet = get_or_create_wallet(g.user)
+    db.session.commit()
+    transactions = _filtered_transactions(wallet, filters, MAX_EXPORT_ROWS)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "id",
+        "created_at",
+        "type",
+        "amount_cents",
+        "amount_usd",
+        "balance_after_cents",
+        "description",
+        "reference",
+    ])
+    for transaction in transactions:
+        writer.writerow([
+            transaction.id,
+            transaction.created_at.isoformat()
+            if transaction.created_at
+            else "",
+            transaction.type,
+            transaction.amount_cents,
+            f"{transaction.amount_cents / 100:.2f}",
+            transaction.balance_after_cents,
+            transaction.description or "",
+            transaction.reference or "",
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": (
+                "attachment; filename=proofpoint-transactions.csv"
+            )
+        },
+    )
 
 
 @wallet_bp.route("/top-up", methods=["POST"])
