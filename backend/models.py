@@ -35,6 +35,9 @@ class User(db.Model):
     memberships = db.relationship(
         "CaseMember", back_populates="user", cascade="all, delete-orphan"
     )
+    wallet = db.relationship(
+        "Wallet", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -238,3 +241,110 @@ class TimelineEvent(db.Model):
 
     def __repr__(self):
         return f"<TimelineEvent {self.title}>"
+
+
+WALLET_TRANSACTION_TYPES = ("credit", "debit")
+
+
+class Wallet(db.Model):
+    """A user's in-app wallet.
+
+    The balance is never stored as a mutable number; it is derived from the
+    transaction ledger (credits minus debits), so the ledger is always the
+    single source of truth. All amounts are integer cents.
+    """
+
+    __tablename__ = "wallets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    currency = db.Column(db.String(3), nullable=False, default="USD")
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(
+        db.DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    user = db.relationship("User", back_populates="wallet")
+    transactions = db.relationship(
+        "WalletTransaction",
+        back_populates="wallet",
+        cascade="all, delete-orphan",
+        order_by="WalletTransaction.created_at.desc()",
+    )
+
+    @property
+    def balance_cents(self):
+        total = 0
+        for transaction in self.transactions:
+            if transaction.type == "credit":
+                total += transaction.amount_cents
+            else:
+                total -= transaction.amount_cents
+        return total
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "currency": self.currency,
+            "balance_cents": self.balance_cents,
+            "created_at": _iso(self.created_at),
+            "updated_at": _iso(self.updated_at),
+        }
+
+    def __repr__(self):
+        return f"<Wallet user={self.user_id} balance_cents={self.balance_cents}>"
+
+
+class WalletTransaction(db.Model):
+    """One credit or debit in a wallet's ledger. Amounts are integer cents
+    and always positive; the type carries the direction."""
+
+    __tablename__ = "wallet_transactions"
+    __table_args__ = (
+        db.CheckConstraint(
+            "type IN ('credit', 'debit')", name="ck_wallet_transactions_type"
+        ),
+        db.CheckConstraint(
+            "amount_cents > 0", name="ck_wallet_transactions_amount_positive"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("wallets.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    type = db.Column(db.String(10), nullable=False)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    balance_after_cents = db.Column(db.Integer, nullable=False)
+    description = db.Column(db.Text)
+    # Optional idempotency key: replaying the same reference returns the
+    # original transaction instead of applying the amount twice.
+    reference = db.Column(db.String(120), unique=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    wallet = db.relationship("Wallet", back_populates="transactions")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "wallet_id": self.wallet_id,
+            "type": self.type,
+            "amount_cents": self.amount_cents,
+            "balance_after_cents": self.balance_after_cents,
+            "description": self.description,
+            "reference": self.reference,
+            "created_at": _iso(self.created_at),
+        }
+
+    def __repr__(self):
+        return f"<WalletTransaction {self.type} {self.amount_cents} wallet={self.wallet_id}>"
