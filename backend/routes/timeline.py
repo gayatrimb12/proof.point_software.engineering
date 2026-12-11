@@ -1,7 +1,8 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 
 from backend.extensions import db
 from backend.models import Evidence, TimelineEvent
+from backend.notifications import notify_case_members
 from backend.permissions import (
     error, get_case_for_user, login_required, parse_datetime, touch,
 )
@@ -96,6 +97,13 @@ def create_event(case_id):
 
     db.session.add(event)
     touch(case)
+    notify_case_members(
+        case,
+        g.user,
+        "timeline_event_added",
+        f"{g.user.username} added the timeline event '{event.title}' "
+        f"to '{case.title}'.",
+    )
     db.session.commit()
     return jsonify(event.to_dict(include_evidence=True)), 201
 
@@ -136,6 +144,13 @@ def update_event(case_id, event_id):
     for key, value in fields.items():
         setattr(event, key, value)
     touch(case)
+    notify_case_members(
+        case,
+        g.user,
+        "timeline_event_updated",
+        f"{g.user.username} updated the timeline event '{event.title}' "
+        f"in '{case.title}'.",
+    )
     db.session.commit()
     return jsonify(event.to_dict(include_evidence=True)), 200
 
@@ -149,7 +164,15 @@ def delete_event(case_id, event_id):
     event, err = _get_event(case, event_id)
     if err:
         return err
+    title = event.title
     db.session.delete(event)
     touch(case)
+    notify_case_members(
+        case,
+        g.user,
+        "timeline_event_deleted",
+        f"{g.user.username} deleted the timeline event '{title}' "
+        f"from '{case.title}'.",
+    )
     db.session.commit()
     return jsonify({"message": "Timeline event deleted"}), 200
