@@ -8,6 +8,7 @@ from werkzeug.utils import safe_join, secure_filename
 
 from backend.extensions import db
 from backend.models import Evidence, TimelineEvent
+from backend.notifications import notify_case_members
 from backend.permissions import (
     error, get_case_for_user, login_required, parse_datetime, touch,
 )
@@ -215,6 +216,12 @@ def create_evidence(case_id):
     try:
         db.session.add(item)
         touch(case)
+        notify_case_members(
+            case,
+            g.user,
+            "evidence_added",
+            f"{g.user.username} added evidence '{item.title}' to '{case.title}'.",
+        )
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -276,6 +283,12 @@ def update_evidence(evidence_id):
     for key, value in fields.items():
         setattr(item, key, value)
     touch(case)
+    notify_case_members(
+        case,
+        g.user,
+        "evidence_updated",
+        f"{g.user.username} updated evidence '{item.title}' in '{case.title}'.",
+    )
     db.session.commit()
     return jsonify(item.to_dict()), 200
 
@@ -286,9 +299,16 @@ def delete_evidence(evidence_id):
     item, case, err = _load_evidence(evidence_id, "editor")
     if err:
         return err
+    title = item.title
     delete_stored_file(item)
     db.session.delete(item)
     touch(case)
+    notify_case_members(
+        case,
+        g.user,
+        "evidence_deleted",
+        f"{g.user.username} deleted evidence '{title}' from '{case.title}'.",
+    )
     db.session.commit()
     return jsonify({"message": "Evidence deleted"}), 200
 
