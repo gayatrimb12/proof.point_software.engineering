@@ -2,12 +2,25 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowDownCircle, ArrowUpCircle, Wallet as WalletIcon } from "lucide-react";
 
 import Navbar from "../components/Navbar";
-import { getWallet, spendFromWallet, topUpWallet } from "../utils/api";
-import { formatCents, parseDollarsToCents } from "../utils/wallet";
+import {
+  exportWalletTransactionsCsv,
+  getWallet,
+  getWalletTransactions,
+  spendFromWallet,
+  topUpWallet,
+} from "../utils/api";
+import {
+  buildTransactionFilterParams,
+  formatCents,
+  hasActiveTransactionFilters,
+  parseDollarsToCents,
+} from "../utils/wallet";
 import "../Workspace.css";
 import "./Wallet.css";
 
 const PRESET_TOP_UPS_CENTS = [500, 1000, 2500, 5000];
+const HISTORY_PAGE_SIZE = 20;
+const EMPTY_FILTERS = { type: "", search: "", dateFrom: "", dateTo: "" };
 
 function Wallet() {
   const [wallet, setWallet] = useState(null);
@@ -21,11 +34,20 @@ function Wallet() {
   const [spendAmount, setSpendAmount] = useState("");
   const [spendDescription, setSpendDescription] = useState("");
 
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [totalTransactions, setTotalTransactions] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const activeFilters = { ...filters, search: debouncedSearch };
+  const filtersActive = hasActiveTransactionFilters(activeFilters);
+
   const load = useCallback(async () => {
     try {
       const data = await getWallet();
       setWallet(data.wallet);
-      setTransactions(data.transactions);
       setError("");
     } catch (err) {
       setError(err.message || "Unable to load your wallet.");
@@ -38,11 +60,105 @@ function Wallet() {
     load();
   }, [load]);
 
-  const applyResult = (data, message) => {
+  // Debounce the search box so typing does not fire a request per keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(filters.search), 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  const loadTransactions = useCallback(
+    async (offset = 0) => {
+      const data = await getWalletTransactions({
+        ...buildTransactionFilterParams({
+          type: filters.type,
+          search: debouncedSearch,
+          dateFrom: filters.dateFrom,
+          dateTo: filters.dateTo,
+        }),
+        limit: HISTORY_PAGE_SIZE,
+        offset,
+      });
+      setTotalTransactions(data.total ?? data.count);
+      setTransactions((current) =>
+        offset === 0 ? data.transactions : [...current, ...data.transactions]
+      );
+      return data;
+    },
+    [filters.type, filters.dateFrom, filters.dateTo, debouncedSearch]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        await loadTransactions(0);
+        if (!cancelled) setError("");
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Unable to load transactions.");
+        }
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
+      }
+    };
+    refresh();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadTransactions]);
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      await loadTransactions(transactions.length);
+    } catch (err) {
+      setError(err.message || "Unable to load more transactions.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const blob = await exportWalletTransactionsCsv(
+        buildTransactionFilterParams(activeFilters)
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "proofpoint-transactions.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || "Unable to export transactions.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const updateFilter = (name, value) => {
+    setHistoryLoading(true);
+    setFilters((current) => ({ ...current, [name]: value }));
+  };
+
+  const clearFilters = () => {
+    setHistoryLoading(true);
+    setFilters(EMPTY_FILTERS);
+  };
+
+  const applyResult = async (data, message) => {
     setWallet(data.wallet);
-    setTransactions((current) => [data.transaction, ...current]);
     setNotice(message);
     setError("");
+    // Refresh the history so it stays correct under the current filters.
+    try {
+      await loadTransactions(0);
+    } catch {
+      setTransactions((current) => [data.transaction, ...current]);
+    }
   };
 
   const handleTopUp = async (amountCents) => {
@@ -53,7 +169,7 @@ function Wallet() {
         amount_cents: amountCents,
         reference: crypto.randomUUID(),
       });
-      applyResult(data, `Added ${formatCents(amountCents)} to your wallet.`);
+      await applyResult(data, `Added ${formatCents(amountCents)} to your wallet.`);
       setCustomAmount("");
     } catch (err) {
       setError(err.message || "Top-up failed.");
@@ -88,7 +204,7 @@ function Wallet() {
         description: spendDescription.trim() || undefined,
         reference: crypto.randomUUID(),
       });
-      applyResult(data, `Spent ${formatCents(amountCents)} from your wallet.`);
+      await applyResult(data, `Spent ${formatCents(amountCents)} from your wallet.`);
       setSpendAmount("");
       setSpendDescription("");
     } catch (err) {
@@ -198,11 +314,77 @@ function Wallet() {
 
         <section className="wallet-panel">
           <h2>Transaction history</h2>
-          {loading ? (
+
+          <div className="wallet-filters">
+            <label>
+              Type
+              <select
+                value={filters.type}
+                onChange={(event) => updateFilter("type", event.target.value)}
+              >
+                <option value="">All</option>
+                <option value="credit">Top-ups</option>
+                <option value="debit">Spends</option>
+              </select>
+            </label>
+            <label className="wallet-filter-search">
+              Search
+              <input
+                type="search"
+                placeholder="Search descriptions"
+                value={filters.search}
+                onChange={(event) =>
+                  updateFilter("search", event.target.value)
+                }
+              />
+            </label>
+            <label>
+              From
+              <input
+                type="date"
+                value={filters.dateFrom}
+                onChange={(event) =>
+                  updateFilter("dateFrom", event.target.value)
+                }
+              />
+            </label>
+            <label>
+              To
+              <input
+                type="date"
+                value={filters.dateTo}
+                onChange={(event) =>
+                  updateFilter("dateTo", event.target.value)
+                }
+              />
+            </label>
+            <div className="wallet-filter-actions">
+              <button
+                type="button"
+                className="wallet-filter-button"
+                disabled={!filtersActive && !filters.search}
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+              <button
+                type="button"
+                className="wallet-filter-button"
+                disabled={exporting}
+                onClick={handleExportCsv}
+              >
+                {exporting ? "Exporting..." : "Export CSV"}
+              </button>
+            </div>
+          </div>
+
+          {loading || historyLoading ? (
             <p className="wallet-empty">Loading transactions...</p>
           ) : transactions.length === 0 ? (
             <p className="wallet-empty">
-              No transactions yet. Add funds to get started.
+              {filtersActive
+                ? "No transactions match these filters."
+                : "No transactions yet. Add funds to get started."}
             </p>
           ) : (
             <ul className="wallet-transactions">
@@ -234,6 +416,24 @@ function Wallet() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {!historyLoading && totalTransactions > 0 && (
+            <div className="wallet-history-footer">
+              <span>
+                Showing {transactions.length} of {totalTransactions}
+              </span>
+              {transactions.length < totalTransactions && (
+                <button
+                  type="button"
+                  className="wallet-filter-button"
+                  disabled={loadingMore}
+                  onClick={handleLoadMore}
+                >
+                  {loadingMore ? "Loading..." : "Load more"}
+                </button>
+              )}
+            </div>
           )}
         </section>
       </main>
