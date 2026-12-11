@@ -13,6 +13,9 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
+import NotificationBell from "./NotificationBell";
+import { API_BASE } from "../utils/api";
+
 function Navbar() {
   const navigate = useNavigate();
 
@@ -25,7 +28,7 @@ function Navbar() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:5000/api/auth/logout",
+        `${API_BASE}/auth/logout`,
         {
           method: "POST",
           credentials: "include",
@@ -81,6 +84,8 @@ function Navbar() {
         </nav>
 
         <div className="workspace-nav-actions">
+          <NotificationBell />
+
           <Link
             to="/create-case"
             className="ws-button ws-lime"
