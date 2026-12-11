@@ -126,3 +126,25 @@ export function removeCaseMember(caseId, memberId) {
     method: "DELETE",
   });
 }
+
+export function getWallet() {
+  return request("/wallet");
+}
+
+export function getWalletTransactions(limit = 50) {
+  return request(`/wallet/transactions?limit=${limit}`);
+}
+
+export function topUpWallet(data) {
+  return request("/wallet/top-up", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function spendFromWallet(data) {
+  return request("/wallet/spend", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
