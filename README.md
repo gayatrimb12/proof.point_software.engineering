@@ -18,7 +18,7 @@ The goal of ProofPoint is to help users keep screenshots, documents, photos, rec
 - Edit and delete evidence
 - Edit and delete timeline events
 - Share cases with collaborators
-- In-app wallet with a transaction ledger (top-ups are test-mode until a payment provider is connected)
+- In-app wallet with a transaction ledger (top-ups are test-mode until a payment provider is connected), including transaction-history filters by type and date, description search, and CSV export
 - User authentication and role-based case permissions
 
 ## Tech Stack
